@@ -1,0 +1,28 @@
+{
+  "entities": {
+    "Lead": {
+      "title": "Lead",
+      "description": "A potential customer captured from a social ad.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string", "description": "Full name of the lead" },
+        "email": { "type": "string", "format": "email" },
+        "phone": { "type": "string" },
+        "projectType": { "type": "string", "enum": ["Renovation", "New Build", "Repair", "Other"] },
+        "budgetRange": { "type": "string", "enum": ["Under $50k", "$50k - $100k", "$100k+", "Custom"] },
+        "message": { "type": "string" },
+        "status": { "type": "string", "enum": ["New", "Contacted", "Qualified", "Closed"], "description": "CRM status" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "source": { "type": "string", "description": "Ad platform source (FB, IG, TikTok)" }
+      },
+      "required": ["name", "email", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/leads/{leadId}": {
+      "schema": "Lead",
+      "description": "Collection of leads captured from marketing campaigns."
+    }
+  }
+}

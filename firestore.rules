@@ -1,0 +1,67 @@
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Collection: leads
+// Document ID: {leadId}
+// Fields:
+//   - name: string (required) - Full name
+//   - email: string (required, email format) - Contact email
+//   - phone: string (optional) - Contact phone
+//   - projectType: string (optional, enum) - Type of project
+//   - message: string (optional) - Additional details
+//   - status: string (required, enum) - CRM status
+//   - createdAt: timestamp (required) - Creation time
+//   - source: string (optional) - Ad source
+//
+// ===============================================================
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && 
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+         (request.auth.token.email == "lordessjohans@gmail.com" && request.auth.token.email_verified == true));
+    }
+
+    function isValidEmail(email) {
+      return email is string && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function isValidLead(data) {
+      return data.keys().hasAll(['name', 'email', 'status', 'createdAt', 'budgetRange']) &&
+             data.name is string && data.name.size() > 0 && data.name.size() < 100 &&
+             isValidEmail(data.email) &&
+             data.status in ['New', 'Contacted', 'Qualified', 'Closed'] &&
+             data.budgetRange in ['Under $50k', '$50k - $100k', '$100k+', 'Custom'] &&
+             data.createdAt is timestamp;
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /leads/{leadId} {
+      // Public can create leads (from landing page)
+      allow create: if isValidLead(request.resource.data);
+      
+      // Only admins can read, update, or delete leads (CRM access)
+      allow read, update, delete: if isAdmin();
+    }
+
+    match /users/{userId} {
+      allow read: if isAuthenticated() && request.auth.uid == userId;
+      allow write: if isAdmin();
+    }
+  }
+}
